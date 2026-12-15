@@ -89,6 +89,7 @@ func recovery(logger *slog.Logger) (grpc.UnaryServerInterceptor, grpc.StreamServ
 // hs.SetServingStatus("", grpc_health_v1.HealthCheckResponse_NOT_SERVING).
 func NewServer(logger *slog.Logger, opts ...grpc.ServerOption) (*grpc.Server, *health.Server) {
 	recoverUnary, recoverStream := recovery(logger)
+	runUnary, runStream := k6RunLabel(k6RunLabelEnabled())
 	base := []grpc.ServerOption{
 		// Health-check and reflection RPCs are pure plumbing: without a
 		// filter every probe/keepalive mints spans and duration series
@@ -100,8 +101,10 @@ func NewServer(logger *slog.Logger, opts ...grpc.ServerOption) (*grpc.Server, *h
 		// and RETURNED up to accessLogUnary — which then records that Internal
 		// result. Reversing the order would unwind the panic straight past a
 		// not-yet-logged access interceptor, so panics would never be logged.
-		grpc.ChainUnaryInterceptor(accessLogUnary(logger), recoverUnary),
-		grpc.ChainStreamInterceptor(accessLogStream(logger), recoverStream),
+		// The k6 run label is innermost so the handler's own work, not the
+		// access log, carries it (ADR-074, test environments only).
+		grpc.ChainUnaryInterceptor(accessLogUnary(logger), recoverUnary, runUnary),
+		grpc.ChainStreamInterceptor(accessLogStream(logger), recoverStream, runStream),
 		grpc.MaxConcurrentStreams(1000),
 		grpc.MaxRecvMsgSize(4 << 20), // 4 MiB
 		grpc.KeepaliveParams(keepalive.ServerParameters{

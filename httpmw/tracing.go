@@ -25,7 +25,7 @@ import (
 func Tracing(serviceName string, extraSkipRoutes ...string) gin.HandlerFunc {
 	skip := skipper(extraSkipRoutes...)
 
-	return otelgin.Middleware(
+	mw := otelgin.Middleware(
 		serviceName,
 		otelgin.WithTracerProvider(otel.GetTracerProvider()),
 		otelgin.WithPropagators(otel.GetTextMapPropagator()),
@@ -35,4 +35,10 @@ func Tracing(serviceName string, extraSkipRoutes ...string) gin.HandlerFunc {
 		// "no span, no metric" for probes, and otelgin drives both from here.
 		otelgin.WithGinFilter(func(c *gin.Context) bool { return !skip(c) }),
 	)
+	// Test environments only (PROFILING_K6_RUN_LABEL=true, ADR-074): label the
+	// request's profile samples with the k6 run that sent it.
+	if k6RunLabelEnabled() {
+		return withK6RunLabel(mw)
+	}
+	return mw
 }
