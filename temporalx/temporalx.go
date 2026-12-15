@@ -113,6 +113,11 @@ func Dial(cfg Config, opts ...DialOption) (client.Client, error) {
 // pre-versioning behavior. See versioning.go for Worker Deployment Versioning
 // (MustVersioningFromEnv is the usual call).
 func NewWorker(c client.Client, taskQueue string, opts ...WorkerOption) worker.Worker {
+	return worker.New(c, taskQueue, buildWorkerOptions(opts...))
+}
+
+// buildWorkerOptions resolves the options NewWorker hands to the SDK.
+func buildWorkerOptions(opts ...WorkerOption) worker.Options {
 	options := worker.Options{}
 	for _, opt := range opts {
 		if opt == nil {
@@ -126,7 +131,9 @@ func NewWorker(c client.Client, taskQueue string, opts ...WorkerOption) worker.W
 	// Resolve the option set as a whole rather than per option, so order cannot
 	// change the worker and no half-configured combination reaches the SDK.
 	normalizeVersioning(&options)
-	return worker.New(c, taskQueue, options)
+	// Every worker labels its activities' profile samples (ADR-074).
+	options.Interceptors = append(options.Interceptors, &activityProfileLabels{})
+	return options
 }
 
 // logMetricsError replaces the Temporal SDK's default OnError (panic): an

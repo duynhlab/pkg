@@ -2,8 +2,10 @@ package httpmw
 
 import (
 	"net/http"
+	"strings"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/baggage"
 )
 
 // Transport wraps base so every outbound request carries the W3C
@@ -14,11 +16,31 @@ import (
 // talks to a provider over HTTP takes its transport from here. Only headers
 // are touched — a body-level signature stays intact. A nil base means
 // http.DefaultTransport.
+//
+// Since v0.5.0 it drops every W3C baggage member, from the context and from
+// any Baggage header, before the request leaves: application baggage never
+// reaches a third party (ADR-075).
 func Transport(base http.RoundTripper) http.RoundTripper {
 	if base == nil {
 		base = http.DefaultTransport
 	}
-	return otelhttp.NewTransport(base)
+	return stripBaggage{next: otelhttp.NewTransport(base)}
+}
+
+// stripBaggage drops every baggage member before the request leaves the
+// platform (ADR-075): Transport is the client for third-party providers, and
+// the propagator would otherwise forward any approved key, such as the k6 run
+// ID, to them. traceparent is unaffected. The caller's request is not mutated.
+type stripBaggage struct{ next http.RoundTripper }
+
+func (s stripBaggage) RoundTrip(r *http.Request) (*http.Response, error) {
+	out := r.Clone(baggage.ContextWithoutBaggage(r.Context()))
+	for k := range out.Header {
+		if strings.EqualFold(k, "Baggage") {
+			delete(out.Header, k)
+		}
+	}
+	return s.next.RoundTrip(out)
 }
 
 // Handler wraps a plain net/http handler (one that does not run under Gin, so
