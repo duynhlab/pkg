@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/grafana/pyroscope-go"
 	"go.opentelemetry.io/otel/attribute"
 	semconv "go.opentelemetry.io/otel/semconv/v1.41.0"
 
@@ -159,5 +160,15 @@ func TestProfilingTags_ClosedSet(t *testing.T) {
 		if got[k] != v {
 			t.Errorf("tags[%q] = %q, want %q", k, got[k], v)
 		}
+	}
+}
+
+// pyroscope-go 1.5.0 renamed the uploaded goroutine profile from "goroutines"
+// to "goroutine" (Go's runtime/pprof name), which changes the Pyroscope
+// profile type ID to goroutine:goroutine:count:goroutine:count. The platform's
+// docs and queries use the new name; this pins it so a downgrade is caught.
+func TestGoroutineProfileName(t *testing.T) {
+	if got := string(pyroscope.ProfileGoroutines); got != "goroutine" {
+		t.Fatalf("pyroscope.ProfileGoroutines = %q, want %q", got, "goroutine")
 	}
 }
