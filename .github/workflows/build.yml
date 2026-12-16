@@ -9,19 +9,20 @@ permissions:
   pull-requests: read # sonarqube.yml's job requests this; a reusable workflow can't exceed the caller's grant
 
 jobs:
-  # Mirrors check.yml's go-check job: the multi-module gate runs through the
-  # Makefile via the shared go-check.yml (lint per module inside make test).
-  go-check:
-    uses: duynhlab/gha-workflows/.github/workflows/go-check.yml@d239e26a809a7bbd985fa8fe5b6965a845c133eb # main
+  # Mirrors check.yml's check job: the multi-module gate runs through the
+  # Makefile via the shared check.yml (lint per module inside make test).
+  check:
+    uses: duynhlab/gha-workflows/.github/workflows/check.yml@aec342916d41419ed13a561d36098c7c076479c2 # main
     with:
+      language: go
       command-test: 'make test TAGS=integration && git diff --exit-code && make coverage'
       gomod-path: 'obsx/go.mod' # any module works: all pin the same go directive
       cache-dependency-path: '**/go.sum'
       lint: false # lint runs per module inside make test
 
   sonar:
-    needs: go-check
-    uses: duynhlab/gha-workflows/.github/workflows/sonarqube.yml@d239e26a809a7bbd985fa8fe5b6965a845c133eb # main
+    needs: check
+    uses: duynhlab/gha-workflows/.github/workflows/sonarqube.yml@aec342916d41419ed13a561d36098c7c076479c2 # main
     with:
       project-key: 'duynhlab_pkg'
       organization: 'duynhlab'

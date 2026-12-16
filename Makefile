@@ -62,7 +62,7 @@ semconv-lockstep: ## ADR-076 version lockstep: the registry's upstream version e
 all: ## Run tidy, fmt, vet and lint for all modules
 	$(MAKE) $(addprefix all-,$(MODULES))
 
-build: ## go build for all modules (also the CodeQL manual build command)
+build: ## go build for all modules
 	$(MAKE) $(addprefix build-,$(MODULES))
 
 test: ## Run the full gate (tidy, fmt, vet, lint, test) for all modules

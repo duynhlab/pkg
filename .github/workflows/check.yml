@@ -7,17 +7,18 @@ on:
 # Permissions are granted per job (least privilege; the workflow level is
 # empty on purpose). A reusable workflow cannot exceed its caller job's grant.
 jobs:
-  # Multi-module gate through the shared go-check.yml: the Makefile fans
+  # Multi-module gate through the shared check.yml: the Makefile fans
   # tidy/fmt/vet/lint/test out per module (so the reusable lint job, which
   # assumes a single root module, stays off), the git diff catches a PR
   # pushed without tidy/fmt, and make coverage merges the per-module
   # profiles into the coverage.out artifact sonarqube.yml expects.
-  go-check:
+  check:
     permissions:
       contents: read
       pull-requests: read
-    uses: duynhlab/gha-workflows/.github/workflows/go-check.yml@d239e26a809a7bbd985fa8fe5b6965a845c133eb # main
+    uses: duynhlab/gha-workflows/.github/workflows/check.yml@aec342916d41419ed13a561d36098c7c076479c2 # main
     with:
+      language: go
       command-test: 'make test TAGS=integration && git diff --exit-code && make coverage'
       gomod-path: 'obsx/go.mod' # any module works: all pin the same go directive
       cache-dependency-path: '**/go.sum'
@@ -55,11 +56,11 @@ jobs:
       - run: make semconv-generated-check
 
   sonar:
-    needs: go-check
+    needs: check
     permissions:
       contents: read
       pull-requests: read # sonarqube.yml's job requests this
-    uses: duynhlab/gha-workflows/.github/workflows/sonarqube.yml@d239e26a809a7bbd985fa8fe5b6965a845c133eb # main
+    uses: duynhlab/gha-workflows/.github/workflows/sonarqube.yml@aec342916d41419ed13a561d36098c7c076479c2 # main
     with:
       project-key: 'duynhlab_pkg'
       organization: 'duynhlab'
