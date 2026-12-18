@@ -2,6 +2,8 @@
 # the attributes referenced from semantic conventions v1.41.0, never redefined.
 imports:
   metrics:
+  - db.client.connection.count
+  - db.client.connection.create_time
   - db.client.operation.duration
   - go.config.gogc
   - go.goroutine.count
@@ -28,10 +30,13 @@ groups:
   - ref: code.function.name
   - ref: code.line.number
   - ref: db.client.connection.pool.name
+  - ref: db.client.connection.state
   - ref: db.namespace
+  - ref: db.operation.batch.size
   - ref: db.query.summary
   - ref: db.operation.name
   - ref: db.query.text
+  - ref: db.response.status_code
   - ref: db.system.name
   - ref: deployment.environment.name
   - ref: error.type
@@ -45,6 +50,8 @@ groups:
   - ref: http.route
   - ref: network.protocol.name
   - ref: network.protocol.version
+  - ref: network.peer.address
+  - ref: network.peer.port
   - ref: rpc.method
   - ref: rpc.response.status_code
   - ref: rpc.system.name

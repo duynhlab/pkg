@@ -25,6 +25,8 @@ platform_namespaces := {
 	"temporal", "platform", "api", "pgx", "pyroscope",
 	# review-service names its gRPC truncation counter under grpc.*
 	"grpc",
+	# go-redis's native metrics (redisotel-native) on product's cache client
+	"redis",
 }
 
 # Namespaces the pinned upstream conventions own: reused by ref, never redefined.
