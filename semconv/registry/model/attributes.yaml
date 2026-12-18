@@ -543,6 +543,35 @@ groups:
     brief: The reconciliation run identifier (correlation only).
     examples:
     - example
+- id: registry.redis
+  type: attribute_group
+  display_name: redis attributes
+  brief: Attributes go-redis's native OpenTelemetry metrics (redisotel-native) write on the product cache client.
+  attributes:
+  - id: redis.client.library
+    type: string
+    stability: development
+    brief: The client library and version, written by redisotel-native on every Redis metric.
+    examples:
+    - go-redis:9.24.1
+  - id: redis.client.operation.retry_attempts
+    type: int
+    stability: development
+    brief: Retries go-redis made before the command completed, written on db.client.operation.duration.
+    examples:
+    - 0
+  - id: redis.client.errors.category
+    type: string
+    stability: development
+    brief: The error class (network, timeout, server, other) redisotel-native writes on a failed command.
+    examples:
+    - server
+  - id: redis.client.connection.pubsub
+    type: boolean
+    stability: development
+    brief: Whether the counted connection belongs to a Pub/Sub pool, written on db.client.connection.count.
+    examples:
+    - false
 - id: registry.refund
   type: attribute_group
   display_name: refund attributes
