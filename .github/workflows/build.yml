@@ -12,7 +12,7 @@ jobs:
   # Mirrors check.yml's check job: the multi-module gate runs through the
   # Makefile via the shared check.yml (lint per module inside make test).
   check:
-    uses: duynhlab/gha-workflows/.github/workflows/check.yml@aec342916d41419ed13a561d36098c7c076479c2 # main
+    uses: duynhlab/gha-workflows/.github/workflows/check.yml@8862a21c7de9207ce7a60f38235e018f27c6a421 # main
     with:
       language: go
       command-test: 'make test TAGS=integration && git diff --exit-code && make coverage'
@@ -22,7 +22,7 @@ jobs:
 
   sonar:
     needs: check
-    uses: duynhlab/gha-workflows/.github/workflows/sonarqube.yml@aec342916d41419ed13a561d36098c7c076479c2 # main
+    uses: duynhlab/gha-workflows/.github/workflows/sonarqube.yml@8862a21c7de9207ce7a60f38235e018f27c6a421 # main
     with:
       project-key: 'duynhlab_pkg'
       organization: 'duynhlab'
