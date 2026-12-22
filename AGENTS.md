@@ -2,16 +2,43 @@
 
 Guidance for AI coding assistants working in `duynhlab/pkg`. Read this file before making changes.
 
-## Contribution workflow for AI agents
+## Contribution workflow
 
-- **No attribution trailers.** Never add `Co-authored-by`, `Generated-by`, `Signed-off-by`, `Assisted-by`, or any AI/tool attribution to commits.
-- **Commit message format:** Subject in imperative mood ("Add feature X" instead of "Adding feature X"), capitalized, no trailing period, ≤50 characters. Prefix with the module when the change is scoped to one: `obsx: Add metric exporter`. Body wrapped at 72 columns, explaining what and why. No `@mentions` or `#123` issue references in the commit — put those in the PR description.
-- **Trim verbiage:** in PR descriptions, commit messages, and code comments. No marketing prose, no restating the diff, no emojis.
-- **Rebase, don't merge:** Never merge `main` into the feature branch; rebase onto the latest `main` and push with `--force-with-lease`.
-- **Branch names:** `<type>/<desc>` where `<type>` ∈ `feat` `fix` `chore` `docs` `refactor` `ci`. Never push to `main`; PRs are squash-merged.
-- **Pre-PR gate:** `make test-<module>` must pass for every module you touched. It runs tidy, fmt, vet, lint and tests in one shot. Run `make tidy` to tidy all affected modules.
-- **Backward compatibility is mandatory.** These modules are consumed by all platform services. Breaking changes to exported APIs, function signatures, or behavior will be rejected. Design additive changes.
-- **Tests:** New features, improvements and fixes must have test coverage. Follow existing patterns in the module you're modifying. Run tests locally before pushing.
+- **Integrate on `main`.** Branch from `main`, open the PR into `main`, and
+  squash-merge it once CI is green. Never push to `main` directly. Rebase onto
+  the latest `main` instead of merging it into your branch, and push with
+  `--force-with-lease`.
+- **One logical change per PR.** Branch names are `<type>/<short-desc>`
+  with a prefix CI accepts: `feat/`, `fix/`, `docs/`, `chore/`, `refactor/`,
+  `perf/`, `test/`, `ci/`, `build/`.
+- **Commits follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)**
+  with the `@commitlint/config-conventional` types: `build`, `chore`, `ci`,
+  `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style`, `test`.
+  The header is `type(scope): description`; the scope is the module path when
+  the change is scoped to one (`feat(obsx): add metric exporter`,
+  `fix(logger/slogx): …`). Lower-case imperative description, no trailing
+  period, at most 72 characters. Mark a breaking change with `!` after the
+  type or scope. The body explains what and why, wrapped at 72 characters.
+- **Author every commit** as
+  `duynhne <108656040+duynhne@users.noreply.github.com>` (pass `--author`;
+  agent machines default to the bot) and end the message with exactly one
+  trailer, `Co-Authored-By: duynhbot <bot@duynh.me>`. No other attribution
+  trailer, issue reference or `@`-mention goes in a commit; put issue links
+  in the PR description.
+- **Pre-PR gate:** `make test-<module>` must pass for every module you
+  touched; it runs tidy, fmt, vet, lint and tests in one shot. Run `make tidy`
+  to tidy all affected modules.
+- **Breaking changes are allowed, with their consumers.** Nothing runs in
+  production yet, so an exported API may change when the design needs it.
+  Mark the commit with `!`, release the module as a new version, and bump
+  every consuming service in the same wave so no service is left on a
+  signature that no longer exists.
+- **Tests:** new features, improvements and fixes have test coverage that
+  follows the module's existing patterns.
+- **Trim verbiage** in PR descriptions, commit messages and code comments: no
+  marketing prose, no restating the diff, no emojis.
+- Agents with the [duynhlab plugin](https://github.com/duynhlab/skills)
+  follow its `git-pr` and `pkg-release` skills for the rest.
 
 ## Code quality
 
@@ -26,7 +53,7 @@ Before submitting code, review your changes for the following:
 - **Bounded cardinality.** Metric labels and span attributes must never contain user IDs, request IDs, full URLs with path params, or any unbounded value. Use route patterns (`/orders/{id}`), not concrete paths. `flagx` values are bounded by construction so they are safe as metric labels — keep that property.
 - **Resource cleanup.** Every constructor that owns a goroutine, pool, or connection returns a `Close`/`Shutdown` function. Use `defer` and `t.TempDir()` in tests.
 - **Thread safety.** These packages run in concurrent request handlers and Temporal workers. Do not introduce shared mutable state without synchronization.
-- **Minimal surface.** Every exported type, function, and method is a backward-compatibility commitment consumed by multiple services. Minimize new exports. Prefer unexported struct fields with functional options over exported config structs.
+- **Minimal surface.** Every exported type, function, and method is a contract that every consuming service compiles against; changing one means a release and a bump in each consumer. Minimize new exports. Prefer unexported struct fields with functional options over exported config structs.
 
 ## Project overview
 
@@ -157,7 +184,7 @@ Generated files (never hand-edit):
 - **Module versioning is independent.** Changing `logger/slogx` does not bump `httpx`. Tag each changed module separately at release time.
 - **Tag order matters once modules depend on each other.** Tag dependencies before dependents (Layer 0 → 1 → 2), otherwise a `require` line points at a tag that does not exist yet and external `go get` fails even though local builds pass.
 - **A pushed tag cannot be fixed.** The Go module proxy caches immediately. A wrong `obsx/v0.36.0` cannot be corrected — you must burn the version and publish `v0.36.1`. `make release-<module>` checks the module exists and the tree is clean, but it cannot check that the content is right.
-- **Adding a new exported symbol is a cross-repo contract change.** All platform services depend on these modules. Renaming, removing, or changing the signature of any exported type or function breaks downstream consumers even if this repo's tests pass.
+- **Changing an exported symbol is a cross-repo change.** All platform services depend on these modules. Renaming, removing, or changing the signature of any exported type or function breaks downstream consumers even if this repo's tests pass, so the change ships as a `!` release together with the consumer bumps.
 - **Generated files are never edited by hand.** `logger/slogx/semconv_gen.go`, `temporalx/semconv_gen.go` and `semconv/docs/event-catalog.md` come from `make semconv-generate`; change `semconv/registry/model/` and regenerate, in the same commit — CI diffs them.
 - **Adding a new module** requires: `go mod init github.com/duynhlab/pkg/<name>`, adding it to the Repository layout and Dependency rules sections above, and adding it to `README.md`. The Makefile discovers it automatically — confirm with `make modules`.
 - **The Makefile computes `MODULES` dynamically** by scanning for `go.mod` files, bounded by `-maxdepth 4`. A module nested deeper than that bound disappears from every target with no error. Run `make modules` after adding one and confirm the count.
