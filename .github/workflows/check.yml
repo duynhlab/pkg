@@ -16,7 +16,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: duynhlab/gha-workflows/.github/workflows/check.yml@aec342916d41419ed13a561d36098c7c076479c2 # main
+    uses: duynhlab/gha-workflows/.github/workflows/check.yml@b585c49eeb9a0e687834eaa949f6d3936c00b057 # main
     with:
       language: go
       command-test: 'make test TAGS=integration && git diff --exit-code && make coverage'
@@ -60,7 +60,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read # sonarqube.yml's job requests this
-    uses: duynhlab/gha-workflows/.github/workflows/sonarqube.yml@aec342916d41419ed13a561d36098c7c076479c2 # main
+    uses: duynhlab/gha-workflows/.github/workflows/sonarqube.yml@b585c49eeb9a0e687834eaa949f6d3936c00b057 # main
     with:
       project-key: 'duynhlab_pkg'
       organization: 'duynhlab'
